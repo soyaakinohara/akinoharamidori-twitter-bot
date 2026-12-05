@@ -76,6 +76,41 @@ class MidoriClient:
             headers["Authorization"] = f"Bearer {self.llm_api_key}"
         return headers
 
+    @staticmethod
+    def _strip_thinking_tags(text):
+        """公開するテキストから <think> の推論区間とタグを除去する。"""
+        if not text:
+            return ""
+        text = re.sub(
+            r"<think\b[^>]*>.*?</think\s*>",
+            "",
+            text,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        text = re.sub(
+            r"<think\b[^>]*>.*\Z",
+            "",
+            text,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        return re.sub(r"</?think\b[^>]*>", "", text, flags=re.IGNORECASE).strip()
+
+    @staticmethod
+    def _content_to_text(content):
+        if isinstance(content, str):
+            text = content
+        elif isinstance(content, list):
+            parts = []
+            for part in content:
+                if isinstance(part, str):
+                    parts.append(part)
+                elif isinstance(part, dict) and part.get("type") == "text":
+                    parts.append(str(part.get("text", "")))
+            text = "".join(parts)
+        else:
+            text = "" if content is None else str(content)
+        return MidoriClient._strip_thinking_tags(text)
+
     def get_user_id(self):
         me = self.twitter.get_me()
         return me.data.id
@@ -99,7 +134,8 @@ class MidoriClient:
                 )
                 response.raise_for_status()
                 result = response.json()
-                return result["choices"][0]["message"]["content"]
+                message = result["choices"][0]["message"]
+                return self._content_to_text(message.get("content"))
             except requests.exceptions.Timeout:
                 print("⏰ LLMタイムアウト")
             except Exception as e:
