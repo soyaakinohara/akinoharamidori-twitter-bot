@@ -41,6 +41,27 @@ class MidoriClientTests(unittest.TestCase):
 
         self.assertEqual(result, "投稿文です。")
 
+    def test_call_llm_disables_qwen_thinking_mode(self):
+        response = Mock()
+        response.json.return_value = {
+            "choices": [{"message": {"content": "<think></think>投稿文"}}]
+        }
+        session = Mock()
+        session.post.return_value = response
+        session_manager = Mock()
+        session_manager.__enter__ = Mock(return_value=session)
+        session_manager.__exit__ = Mock(return_value=False)
+        client = object.__new__(MidoriClient)
+        client.llm_url = "http://127.0.0.1:47832/v1/chat/completions"
+        client.model_id = "custom-model"
+        client.llm_api_key = ""
+
+        with patch("midori_client.requests.Session", return_value=session_manager):
+            client._call_llm([{"role": "user", "content": "ツイートして"}])
+
+        payload = session.post.call_args.kwargs["json"]
+        self.assertEqual(payload["chat_template_kwargs"], {"enable_thinking": False})
+
     def test_unclosed_thinking_block_is_not_returned(self):
         self.assertEqual(MidoriClient._strip_thinking_tags("<think>途中で切れた推論"), "")
 

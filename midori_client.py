@@ -121,7 +121,9 @@ class MidoriClient:
             "model": self.model_id,
             "messages": messages,
             "temperature": temperature,
-            "max_tokens": max_tokens
+            "max_tokens": max_tokens,
+            # Qwen4 のテンプレートが既定で思考モードになるため、公開出力では無効化する。
+            "chat_template_kwargs": {"enable_thinking": False},
         }
 
         with requests.Session() as session:
