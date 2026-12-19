@@ -175,7 +175,7 @@ class MidoriClient:
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user_prompt}
         ]
-        text = self._call_llm(messages, temperature=1.3, max_tokens=20000)
+        text = self._call_llm(messages, temperature=0.7, max_tokens=20000)
         return self.clean_text(text) if text else None
 
     def generate_reply(
